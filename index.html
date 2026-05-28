@@ -51,6 +51,49 @@ body {
 }
 a, button { cursor: url("/assets/bee-cursor-sm.svg") 14 14, pointer; }
 
+/* ===== INTRO SPLASH ===== */
+.splash {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--void);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  transition: opacity 0.8s ease, visibility 0.8s;
+}
+.splash.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-video {
+  height: 100%; width: 100%;
+  object-fit: cover;
+}
+.splash-veil {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 50% 40%, transparent 30%, rgba(5,4,6,0.5) 100%),
+    linear-gradient(to bottom, transparent 60%, rgba(5,4,6,0.9) 100%);
+  pointer-events: none;
+}
+.splash-enter {
+  position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%);
+  font-family: var(--f-display); font-weight: 800; font-size: clamp(16px, 4vw, 22px);
+  letter-spacing: 2px; text-transform: uppercase;
+  background: var(--purple); color: var(--void);
+  border: 2px solid var(--purple-glow); border-radius: 14px;
+  padding: 16px 36px;
+  box-shadow: 0 0 40px rgba(157,78,221,0.7);
+  animation: enterPulse 1.6s ease-in-out infinite;
+}
+@keyframes enterPulse {
+  0%,100% { box-shadow: 0 0 30px rgba(157,78,221,0.5); transform: translateX(-50%) scale(1); }
+  50%     { box-shadow: 0 0 55px rgba(157,78,221,0.9); transform: translateX(-50%) scale(1.04); }
+}
+.splash-skip {
+  position: absolute; top: 22px; right: 24px;
+  font-family: var(--f-mono); font-size: 12px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--text-dim);
+  padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: rgba(5,4,6,0.5); backdrop-filter: blur(6px);
+}
+.splash-skip:hover { color: var(--purple-glow); border-color: var(--purple); }
+
 /* ===== HONEYCOMB BACKGROUND ===== */
 .hive-bg {
   position: fixed; inset: 0;
@@ -424,6 +467,16 @@ a, button { cursor: url("/assets/bee-cursor-sm.svg") 14 14, pointer; }
 </head>
 <body>
 
+<!-- INTRO SPLASH -->
+<div class="splash" id="splash">
+  <video class="splash-video" id="splashVideo" muted playsinline autoplay preload="auto" poster="/assets/hive-poster.jpg">
+    <source src="/assets/hive-intro.mp4" type="video/mp4" />
+  </video>
+  <div class="splash-veil"></div>
+  <button class="splash-enter" id="splashEnter">ENTER THE HIVE →</button>
+  <div class="splash-skip" id="splashSkip">skip ✕</div>
+</div>
+
 <!-- HONEYCOMB BACKGROUND -->
 <div class="hive-bg">
   <div class="hex-grid" id="hexGrid"></div>
@@ -585,6 +638,34 @@ a, button { cursor: url("/assets/bee-cursor-sm.svg") 14 14, pointer; }
 
 <script>
 const TOKEN = "0x4E34BFe3782559e395Ec440c4f451d42B5947777";
+
+/* ===== Intro splash ===== */
+(function splashInit() {
+  const splash = document.getElementById('splash');
+  const video = document.getElementById('splashVideo');
+  const enterBtn = document.getElementById('splashEnter');
+  const skipBtn = document.getElementById('splashSkip');
+  if (!splash) return;
+
+  // Only show splash once per browser session
+  if (sessionStorage.getItem('hive_splash_seen')) {
+    splash.remove();
+    document.body.style.overflow = '';
+    return;
+  }
+  document.body.style.overflow = 'hidden';
+
+  function dismiss() {
+    sessionStorage.setItem('hive_splash_seen', '1');
+    splash.classList.add('gone');
+    document.body.style.overflow = '';
+    setTimeout(() => splash.remove(), 850);
+  }
+  enterBtn.addEventListener('click', dismiss);
+  skipBtn.addEventListener('click', dismiss);
+  video.addEventListener('ended', dismiss);
+  video.addEventListener('error', () => { enterBtn.textContent = 'ENTER THE HIVE →'; });
+})();
 
 /* ===== Build honeycomb grid ===== */
 (function buildHex() {
